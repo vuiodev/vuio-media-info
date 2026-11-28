@@ -24,6 +24,7 @@ pub struct TextTrack {
     pub default_flag: bool,
     pub forced_flag: bool,
     pub hearing_impaired: bool,
+    #[serde(serialize_with = "crate::core::models::serialize_sorted")]
     pub extra: HashMap<String, String>,
 }
 

@@ -242,6 +242,54 @@ fn test_matroska_track_language_bcp47() {
     assert_eq!(languages, [Some("en"), Some("ja"), Some("kor"), None]);
 }
 
+/// The free-form `extra` map is a `HashMap`, so emitting it in iteration order printed the
+/// same file's fields in a different order on every run.
+#[test]
+fn test_extra_fields_are_emitted_in_sorted_order() {
+    use vuio_media_info::{GeneralTrack, MediaReport, VideoCodec, VideoTrack};
+
+    // Enough keys that an unsorted HashMap order passing by chance is negligible (1 in 12!).
+    let keys: Vec<String> = (b'a'..=b'l')
+        .map(|c| format!("ProRes_{}", c as char))
+        .collect();
+    let mut video = VideoTrack {
+        format: VideoCodec::ProRes,
+        ..Default::default()
+    };
+    // Insert in reverse so insertion order is not the sorted order either.
+    for key in keys.iter().rev() {
+        video.extra.insert(key.clone(), "1".to_string());
+    }
+    let mut report = MediaReport::new();
+    report.videos.push(video.clone());
+
+    let assert_sorted = |label: &str, out: &str| {
+        let positions: Vec<usize> = keys
+            .iter()
+            .map(|k| {
+                out.find(k.as_str())
+                    .unwrap_or_else(|| panic!("{label}: {k} missing"))
+            })
+            .collect();
+        assert!(
+            positions.windows(2).all(|w| w[0] < w[1]),
+            "{label}: extra fields out of order"
+        );
+    };
+    assert_sorted("text", &OutputFormat::Text.format(&report).unwrap());
+    assert_sorted("xml", &OutputFormat::Xml.format(&report).unwrap());
+    assert_sorted("html", &OutputFormat::Html.format(&report).unwrap());
+    assert_sorted("json", &OutputFormat::Json.format(&report).unwrap());
+    // Serializing the model directly (library users, the GUI's IPC) must be stable too.
+    assert_sorted("serde video", &serde_json::to_string(&video).unwrap());
+
+    let mut general = GeneralTrack::default();
+    for key in keys.iter().rev() {
+        general.tags.insert(key.clone(), "1".to_string());
+    }
+    assert_sorted("serde tags", &serde_json::to_string(&general).unwrap());
+}
+
 /// Builds a synthetic ProRes frame header with the RDD 36 field layout.
 fn prores_frame(
     chroma: u8,

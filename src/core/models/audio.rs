@@ -39,6 +39,7 @@ pub struct AudioTrack {
     pub language_full: Option<String>,
     pub default_flag: bool,
     pub forced_flag: bool,
+    #[serde(serialize_with = "crate::core::models::serialize_sorted")]
     pub extra: HashMap<String, String>,
 }
 

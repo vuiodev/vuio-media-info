@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -67,13 +67,13 @@ jobs:
       SCCACHE_CACHE_SIZE: 8G
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
       - name: Cache Cargo registry, git dependencies and compiler artifacts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -84,7 +84,7 @@ jobs:
             clippy-${{ runner.os }}-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}-
             clippy-${{ runner.os }}-
       - name: Install sccache
-        uses: mozilla-actions/sccache-action@v0.0.9
+        uses: mozilla-actions/sccache-action@v0.0.11
       - name: Run Clippy
         env:
           RUSTC_WRAPPER: sccache
@@ -106,11 +106,11 @@ jobs:
       SCCACHE_CACHE_SIZE: 8G
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
       - name: Cache Cargo registry, git dependencies and compiler artifacts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -121,7 +121,7 @@ jobs:
             corpus-${{ runner.os }}-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}-
             corpus-${{ runner.os }}-
       - name: Install sccache
-        uses: mozilla-actions/sccache-action@v0.0.9
+        uses: mozilla-actions/sccache-action@v0.0.11
       - name: Install ffmpeg and mediainfo
         run: |
           sudo apt-get update
@@ -196,13 +196,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js (GUI platforms)
         if: matrix.build_gui == true
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 26
           cache: 'npm'
           cache-dependency-path: crates/mediainfo-gui/package-lock.json
 
@@ -219,7 +219,7 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Cache Cargo registry, git dependencies and compiler artifacts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -232,7 +232,7 @@ jobs:
             test-${{ runner.os }}-
 
       - name: Install sccache
-        uses: mozilla-actions/sccache-action@v0.0.9
+        uses: mozilla-actions/sccache-action@v0.0.11
 
       - name: Install dependencies for ARM cross-compile (Linux)
         if: runner.os == 'Linux' && (matrix.target == 'aarch64-unknown-linux-gnu' || matrix.target == 'armv7-unknown-linux-gnueabihf')
@@ -378,13 +378,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js (GUI platforms)
         if: matrix.build_gui == true
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 26
           cache: 'npm'
           cache-dependency-path: crates/mediainfo-gui/package-lock.json
 
@@ -403,7 +403,7 @@ jobs:
 
       - name: Cache Cargo registry, git dependencies and compiler artifacts
         if: matrix.target != 'x86_64-unknown-freebsd'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -417,7 +417,7 @@ jobs:
 
       - name: Install sccache
         if: matrix.target != 'x86_64-unknown-freebsd'
-        uses: mozilla-actions/sccache-action@v0.0.9
+        uses: mozilla-actions/sccache-action@v0.0.11
 
       - name: Install dependencies for ARM cross-compile (Linux)
         if: runner.os == 'Linux' && (matrix.target == 'aarch64-unknown-linux-gnu' || matrix.target == 'armv7-unknown-linux-gnueabihf')
@@ -585,7 +585,7 @@ jobs:
           fi
 
       - name: Upload artifact for release
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-artifact-${{ matrix.os-arch }}
           path: |
@@ -611,12 +611,12 @@ jobs:
 
     steps:
       - name: Download all release artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-artifacts
 
       - name: Create GitHub Release and Upload Artifacts
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag_name || github.ref_name }}
           draft: true
@@ -657,13 +657,13 @@ jobs:
 
       - name: Download all release artifacts
         if: steps.check_token.outputs.has_token == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-artifacts
 
       - name: Checkout Homebrew Tap Repo
         if: steps.check_token.outputs.has_token == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: vuiodev/homebrew-vuio
           token: ${{ secrets.HOMEBREW_VUIO_PUSH_TOKEN || secrets.HOMEBREW_TAP_TOKEN }}

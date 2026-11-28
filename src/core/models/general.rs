@@ -36,7 +36,9 @@ pub struct GeneralTrack {
     pub cover_art_present: bool,
     pub cover_mime: Option<String>,
     pub cover_data_base64: Option<String>,
+    #[serde(serialize_with = "crate::core::models::serialize_sorted")]
     pub tags: HashMap<String, String>,
+    #[serde(serialize_with = "crate::core::models::serialize_sorted")]
     pub extra: HashMap<String, String>,
 }
 

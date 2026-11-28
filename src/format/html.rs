@@ -1,4 +1,7 @@
-use crate::core::{error::Result, models::MediaReport};
+use crate::core::{
+    error::Result,
+    models::{MediaReport, sorted_entries},
+};
 
 /// Formats `MediaReport` into a standalone, styled HTML document.
 pub struct HtmlFormatter;
@@ -82,7 +85,7 @@ impl HtmlFormatter {
                 ));
             }
             if v.format == crate::core::types::VideoCodec::ProRes {
-                for (key, value) in &v.extra {
+                for (key, value) in sorted_entries(&v.extra) {
                     html.push_str(&format!(
                         "<tr><td class=\"label\">{}</td><td class=\"value\">{}</td></tr>\n",
                         key, value

@@ -1,4 +1,7 @@
-use crate::core::{models::MediaReport, types::VideoCodec};
+use crate::core::{
+    models::{MediaReport, sorted_entries},
+    types::VideoCodec,
+};
 
 /// Formats `MediaReport` into classic MediaInfo aligned key-value text.
 pub struct TextFormatter;
@@ -170,7 +173,7 @@ impl TextFormatter {
                 Self::write_line(&mut out, "Language", lang);
             }
             if v.format == VideoCodec::ProRes {
-                for (key, value) in &v.extra {
+                for (key, value) in sorted_entries(&v.extra) {
                     Self::write_line(&mut out, key, value);
                 }
             }
