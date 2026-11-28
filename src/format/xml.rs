@@ -1,4 +1,7 @@
-use crate::core::{error::Result, models::MediaReport};
+use crate::core::{
+    error::Result,
+    models::{MediaReport, sorted_entries},
+};
 
 /// Formats `MediaReport` into standard MediaInfo XML schema.
 pub struct XmlFormatter;
@@ -45,7 +48,7 @@ impl XmlFormatter {
                 Self::write_elem(&mut out, "ColorEncoding", encoding, 6);
             }
             if v.format == crate::core::types::VideoCodec::ProRes {
-                for (key, value) in &v.extra {
+                for (key, value) in sorted_entries(&v.extra) {
                     Self::write_elem(&mut out, key, value, 6);
                 }
             }
