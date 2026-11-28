@@ -186,6 +186,62 @@ fn test_matroska_reads_narrow_ebml_integers() {
     let _ = std::fs::remove_file(path);
 }
 
+/// Muxers may write a track's language only as LanguageBCP47 (formerly LanguageIETF).
+/// Reading only the legacy Language element dropped the language from such tracks.
+#[test]
+fn test_matroska_track_language_bcp47() {
+    use std::io::Write;
+
+    fn element(id: &[u8], payload: &[u8]) -> Vec<u8> {
+        assert!(payload.len() < 0x7F);
+        let mut out = id.to_vec();
+        out.push(0x80 | payload.len() as u8);
+        out.extend_from_slice(payload);
+        out
+    }
+    const LANGUAGE: &[u8] = &[0x22, 0xB5, 0x9C];
+    const LANGUAGE_BCP47: &[u8] = &[0x22, 0xB5, 0x9D];
+
+    fn text_track(number: u8, languages: &[(&[u8], &[u8])]) -> Vec<u8> {
+        let mut entry = element(&[0xD7], &[number]); // TrackNumber
+        entry.extend(element(&[0x83], &[17])); // TrackType = subtitle
+        entry.extend(element(&[0x86], b"S_TEXT/UTF8")); // CodecID
+        for (id, value) in languages {
+            entry.extend(element(id, value));
+        }
+        element(&[0xAE], &entry)
+    }
+
+    let mut tracks = Vec::new();
+    // BCP 47 only: the case from issue #6.
+    tracks.extend(text_track(1, &[(LANGUAGE_BCP47, b"en")]));
+    // Both present: BCP 47 wins regardless of element order (RFC 9559).
+    tracks.extend(text_track(
+        2,
+        &[(LANGUAGE_BCP47, b"ja"), (LANGUAGE, b"jpn")],
+    ));
+    // Legacy only, with the NUL padding EBML strings may carry.
+    tracks.extend(text_track(3, &[(LANGUAGE, b"kor\0\0")]));
+    // Neither: no language is invented.
+    tracks.extend(text_track(4, &[]));
+
+    let segment = element(&[0x16, 0x54, 0xAE, 0x6B], &tracks);
+
+    let path = std::env::temp_dir().join("test_mkv_language_bcp47.mkv");
+    let mut file = File::create(&path).unwrap();
+    file.write_all(&[0x1A, 0x45, 0xDF, 0xA3, 0x84, 0x42, 0x86, 0x81, 0x01])
+        .unwrap();
+    file.write_all(&element(&[0x18, 0x53, 0x80, 0x67], &segment))
+        .unwrap();
+    drop(file);
+
+    let report = MediaInfo::open_path(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+
+    let languages: Vec<Option<&str>> = report.texts.iter().map(|t| t.language.as_deref()).collect();
+    assert_eq!(languages, [Some("en"), Some("ja"), Some("kor"), None]);
+}
+
 /// Builds a synthetic ProRes frame header with the RDD 36 field layout.
 fn prores_frame(
     chroma: u8,

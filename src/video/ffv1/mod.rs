@@ -166,8 +166,14 @@ impl<'a> RangeCoder<'a> {
             last_p8 = p8;
         }
 
-        for i in (256 - max_p)..=max_p {
-            if self.one_state[i] != 0 {
+        for (i, state) in self
+            .one_state
+            .iter_mut()
+            .enumerate()
+            .take(max_p + 1)
+            .skip(256 - max_p)
+        {
+            if *state != 0 {
                 continue;
             }
             let mut p = ((i as i64) * one + 128) >> 8;
@@ -179,7 +185,7 @@ impl<'a> RangeCoder<'a> {
             if p8 > max_p {
                 p8 = max_p;
             }
-            self.one_state[i] = p8 as u8;
+            *state = p8 as u8;
         }
 
         for i in 1..255usize {
