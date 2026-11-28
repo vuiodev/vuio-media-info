@@ -9,7 +9,7 @@ default-members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.1.7"
+version = "0.1.8"
 edition = "2024"
 rust-version = "1.97.0"
 authors = ["vyrti"]
@@ -18,17 +18,20 @@ repository = "https://github.com/vuiodev/vuio-media-info"
 readme = "README.md"
 
 [workspace.dependencies]
-vuio-media-info = { path = ".", version = "0.1.7" }
+vuio-media-info = { path = ".", version = "0.1.8" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 rayon = "1.12"
 jwalk = "0.9"
 
 # Tauri v2 Ecosystem (GUI)
-tauri = { version = "2.11", features = [] }
-tauri-build = { version = "2.6", features = [] }
-tauri-plugin-dialog = "2.7"
-tauri-plugin-fs = "2.5"
+tauri = { version = "2.13", features = [] }
+tauri-build = { version = "2.8", features = [] }
+# The default gtk3 backend links gtk-sys 0.18 through rfd, which conflicts with the gtk 0.19
+# that tauri 2.13 links (only one gtk-3 link is allowed). The XDG portal backend avoids GTK;
+# it only affects Linux, and macOS/Windows use their native dialogs either way.
+tauri-plugin-dialog = { version = "2.8", default-features = false, features = ["xdg-portal"] }
+tauri-plugin-fs = "2.7"
 window-vibrancy = "0.8"
 
 [package]
@@ -47,14 +50,9 @@ categories = ["multimedia::video", "multimedia::audio", "command-line-utilities"
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-quick-xml = { version = "0.42", features = ["serialize"] }
-byteorder = "1.5"
-bitflags = "2.13"
 memmap2 = "0.9"
 clap = { version = "4.6", features = ["derive"] }
 rayon.workspace = true
-tracing = "0.1"
-tracing-subscriber = "0.3"
 colored = "3.1"
 thiserror = "2.0"
 memchr = "2.8"
