@@ -14,6 +14,15 @@ fn ebml_uint(payload: &[u8]) -> Option<u64> {
     Some(payload.iter().fold(0u64, |acc, &b| (acc << 8) | b as u64))
 }
 
+/// Reads an EBML string, dropping the trailing NUL padding the format allows.
+///
+/// Returns `None` for a string that is empty once the padding is gone.
+fn ebml_string(payload: &[u8]) -> Option<String> {
+    let end = payload.iter().rposition(|&b| b != 0).map_or(0, |i| i + 1);
+    let text = String::from_utf8_lossy(&payload[..end]).trim().to_string();
+    (!text.is_empty()).then_some(text)
+}
+
 /// Matroska (MKV) and WebM EBML container demuxer.
 pub struct MatroskaDemuxer;
 
@@ -321,6 +330,7 @@ impl MatroskaDemuxer {
         let mut codec_private = Vec::new();
         let mut name = None;
         let mut language = None;
+        let mut language_bcp47 = None;
         let mut default_flag = true;
         let mut forced_flag = false;
         let mut default_duration_ns = 0u64;
@@ -371,8 +381,13 @@ impl MatroskaDemuxer {
                 0x536E => {
                     name = Some(String::from_utf8_lossy(payload).to_string());
                 }
+                // Language: legacy ISO 639-2 code.
                 0x22B59C => {
-                    language = Some(String::from_utf8_lossy(payload).to_string());
+                    language = ebml_string(payload);
+                }
+                // LanguageBCP47 (formerly LanguageIETF).
+                0x22B59D => {
+                    language_bcp47 = ebml_string(payload);
                 }
                 0x88 => {
                     default_flag = payload.first().copied().unwrap_or(1) != 0;
@@ -394,6 +409,10 @@ impl MatroskaDemuxer {
 
             offset = payload_off + size;
         }
+
+        // RFC 9559: when LanguageBCP47 is present, Language in the same TrackEntry is ignored.
+        // Muxers that only write the BCP 47 form would otherwise lose the language entirely.
+        let language = language_bcp47.or(language);
 
         if track_type == 1 {
             let mut v = VideoTrack::default();
